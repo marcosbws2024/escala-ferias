@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escala Pro | Reset Total</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --plantao: #ef4444;
+            --folga: #10b981;
+            --ferias: #3b82f6;
+            --retorno: #f59e0b;
+            --hoje-border: #facc15;
+            --bg: #f8fafc;
+            --text-main: #1e293b;
+            --danger: #dc2626;
+        }
+
+        body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text-main); margin: 0; padding: 20px; }
+        .container { max-width: 1300px; margin: auto; }
+
+        header { display: flex; justify-content: center; align-items: center; gap: 15px; margin-bottom: 25px; }
+
+        .painel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            background: #fff;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .campo { display: flex; flex-direction: column; gap: 8px; }
+        label { font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+        input, select { padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f1f5f9; outline: none; font-weight: 600; font-family: inherit; }
+
+        /* BOTÃO LIMPAR */
+        .btn-limpar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fee2e2;
+            color: var(--danger);
+            border: 2px solid #fecaca;
+            border-radius: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: auto;
+            height: 48px;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        .btn-limpar:hover { background: var(--danger); color: #fff; border-color: var(--danger); transform: translateY(-2px); }
+        .btn-limpar:active { transform: scale(0.95); }
+
+        /* DESTAQUES E CALENDÁRIO */
+        #msg-retorno {
+            display: none;
+            background: #1e293b; color: #fff;
+            padding: 20px; border-radius: 20px; text-align: center; margin-bottom: 30px;
+            border-bottom: 5px solid var(--retorno);
+        }
+
+        .data-enfase { display: block; font-size: 2.5rem; font-weight: 900; color: var(--retorno); }
+
+        .grid-ano { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .mes-box { background: #fff; padding: 20px; border-radius: 20px; border: 1px solid #f1f5f9; }
+        .mes-atual { border: 2px solid var(--primary); }
+        .dias-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .dia { aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.85rem; font-weight: 700; }
+        
+        .status-plantao { background-color: var(--plantao); color: white; }
+        .status-folga { background-color: var(--folga); color: white; }
+        .status-ferias { background-color: var(--ferias); color: white; opacity: 0.6; }
+        .status-retorno { background-color: #000 !important; color: #fff !important; border: 4px solid var(--retorno) !important; transform: scale(1.1); animation: pulsar 1.5s infinite; }
+        .hoje { border: 3px solid var(--hoje-border); }
+        .vazio { background: transparent; }
+
+        .legenda { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin-bottom: 25px; font-size: 0.75rem; font-weight: 600; }
+        .box { width: 14px; height: 14px; border-radius: 4px; }
+
+        @keyframes pulsar {
+            0% { box-shadow: 0 0 0 0px rgba(245, 158, 11, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+            100% { box-shadow: 0 0 0 0px rgba(245, 158, 11, 0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header><h1>Escala <span style="color:var(--primary)">Pro</span></h1></header>
+
+    <div class="painel" id="painelConfig">
+        <div class="campo"><label>Ano</label><input type="number" id="anoVisualizado" value="2026" onchange="atualizar()"></div>
+        <div class="campo">
+            <label>Escala</label>
+            <select id="tipoEscala" onchange="atualizar()">
+                <option value="2x2">2x2</option>
+                <option value="12x36">12x36</option>
+                <option value="3x3">3x3</option>
+            </select>
+        </div>
+        <div class="campo"><label>Último Trabalho</label><input type="date" id="dataRef" onchange="atualizar()"></div>
+        <div class="campo"><label>Início Férias</label><input type="date" id="iniFerias" onchange="atualizar()"></div>
+        <div class="campo"><label>Dias</label><input type="number" id="diasFerias" value="30" onchange="atualizar()"></div>
+        
+        <button class="btn-limpar" onclick="limparTudo()">
+            <svg style="width:18px;height:18px;margin-right:8px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+            Limpar
+        </button>
+    </div>
+
+    <div id="msg-retorno">
+        <span style="text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px;">Retorno Oficial:</span>
+        <span id="data-retorno-texto" class="data-enfase"></span>
+    </div>
+
+    <div class="legenda">
+        <div style="display:flex; align-items:center; gap:5px;"><div class="box status-plantao"></div> Plantão</div>
+        <div style="display:flex; align-items:center; gap:5px;"><div class="box status-folga"></div> Folga</div>
+        <div style="display:flex; align-items:center; gap:5px;"><div class="box status-ferias"></div> Férias</div>
+        <div style="display:flex; align-items:center; gap:5px;"><div class="box status-retorno"></div> Retorno</div>
+        <div style="display:flex; align-items:center; gap:5px;"><div class="box hoje"></div> Hoje</div>
+    </div>
+
+    <div id="calendarioAnual" class="grid-ano"></div>
+</div>
+
+<script>
+    const dataHoje = new Date();
+
+    function limparTudo() {
+        // Reset dos inputs
+        document.getElementById('dataRef').value = '';
+        document.getElementById('iniFerias').value = '';
+        document.getElementById('diasFerias').value = '30';
+        document.getElementById('anoVisualizado').value = dataHoje.getFullYear();
+        document.getElementById('tipoEscala').value = '2x2';
+        
+        // Esconder card de retorno
+        document.getElementById('msg-retorno').style.display = 'none';
+        
+        // Limpar calendário (renderiza vazio ou apenas dias base)
+        const container = document.getElementById('calendarioAnual');
+        container.innerHTML = "<p style='grid-column: 1/-1; text-align: center; color: #94a3b8; padding: 50px;'>Insira o último dia trabalhado para gerar a escala.</p>";
+
+        // Feedback visual
+        const painel = document.getElementById('painelConfig');
+        painel.style.opacity = '0.5';
+        setTimeout(() => painel.style.opacity = '1', 200);
+    }
+
+    function atualizar() {
+        const refVal = document.getElementById('dataRef').value;
+        if (!refVal) return;
+
+        const dataRef = new Date(refVal + 'T00:00:00');
+        const escala = document.getElementById('tipoEscala').value;
+        const anoParaVer = parseInt(document.getElementById('anoVisualizado').value);
+        const iniFVal = document.getElementById('iniFerias').value;
+        const diasF = parseInt(document.getElementById('diasFerias').value) || 0;
+
+        let iniF = iniFVal ? new Date(iniFVal + 'T00:00:00') : null;
+        let fimF = iniF ? new Date(iniF.getTime() + (diasF - 1) * 86400000) : null;
+        let diaRetorno = null;
+
+        if (fimF) {
+            let busca = new Date(fimF.getTime() + 86400000);
+            while (!calcularStatus(busca, dataRef, escala)) {
+                busca.setDate(busca.getDate() + 1);
+            }
+            diaRetorno = new Date(busca);
+            document.getElementById('msg-retorno').style.display = 'block';
+            document.getElementById('data-retorno-texto').innerText = diaRetorno.toLocaleDateString('pt-BR');
+        } else {
+            document.getElementById('msg-retorno').style.display = 'none';
+        }
+
+        renderizar(dataRef, escala, iniF, fimF, diaRetorno, anoParaVer);
+    }
+
+    function calcularStatus(dataAlvo, dataRef, tipo) {
+        const d1 = Date.UTC(dataRef.getFullYear(), dataRef.getMonth(), dataRef.getDate());
+        const d2 = Date.UTC(dataAlvo.getFullYear(), dataAlvo.getMonth(), dataAlvo.getDate());
+        const diff = Math.floor((d2 - d1) / 86400000);
+        const ciclos = { "2x2": 4, "12x36": 2, "3x3": 6 };
+        const totalCiclo = ciclos[tipo];
+        let posicao = diff % totalCiclo;
+        if (posicao < 0) posicao += totalCiclo;
+
+        if (tipo === "2x2") return (posicao === 0 || posicao === 3);
+        if (tipo === "12x36") return (posicao === 0);
+        if (tipo === "3x3") return (posicao === 0 || posicao === 5 || posicao === 4);
+        return false;
+    }
+
+    function renderizar(dataRef, escala, iniF, fimF, retF, ano) {
+        const container = document.getElementById('calendarioAnual');
+        container.innerHTML = "";
+        const meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+        for (let m = 0; m < 12; m++) {
+            const card = document.createElement('div');
+            const eMesAtual = (m === dataHoje.getMonth() && ano === dataHoje.getFullYear());
+            card.className = `mes-box ${eMesAtual ? 'mes-atual' : ''}`;
+            let html = `<h3>${meses[m]}</h3><div class="dias-grid">`;
+            ['D','S','T','Q','Q','S','S'].forEach(s => html += `<div style="text-align:center; font-size:0.7rem; color:#94a3b8; font-weight:800;">${s}</div>`);
+            const primeiroDia = new Date(ano, m, 1).getDay();
+            const diasNoMes = new Date(ano, m + 1, 0).getDate();
+            for (let v = 0; v < primeiroDia; v++) html += `<div class="vazio"></div>`;
+            for (let d = 1; d <= diasNoMes; d++) {
+                const atual = new Date(ano, m, d);
+                const trabalha = calcularStatus(atual, dataRef, escala);
+                const ferias = (iniF && fimF && atual >= iniF && atual <= fimF);
+                const retorno = (retF && atual.getTime() === retF.getTime());
+                const eHoje = (d === dataHoje.getDate() && m === dataHoje.getMonth() && ano === dataHoje.getFullYear());
+                let classe = trabalha ? 'status-plantao' : 'status-folga';
+                if (ferias) classe = 'status-ferias';
+                if (retorno) classe = 'status-retorno';
+                if (eHoje) classe += ' hoje';
+                html += `<div class="dia ${classe}">${d}</div>`;
+            }
+            card.innerHTML = html + "</div>";
+            container.appendChild(card);
+        }
+    }
+    
+    // Iniciar com aviso caso não tenha data
+    window.onload = () => {
+        document.getElementById('calendarioAnual').innerHTML = "<p style='grid-column: 1/-1; text-align: center; color: #94a3b8; padding: 50px;'>Selecione o último dia que você trabalhou para começar.</p>";
+    };
+</script>
+</body>
+</html>
